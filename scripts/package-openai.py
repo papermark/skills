@@ -15,6 +15,8 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parent.parent
 PLUGIN = ROOT / "providers/codex/plugin"
+OPENAI_MCP_URL = "https://mcp.papermark.com/mcp/openai"
+OPENAI_PLUGIN_NAME = "app-6a0e23bc676c8191935743b0e0cd9b82"
 
 
 def require(condition, message):
@@ -34,6 +36,7 @@ def build(check=False):
     extension = manifest["extensions"]["com.openai"]
     require(not ({"apps", "hooks"} & extension.keys()), "Public submission cannot include app references or hooks")
     listing = extension["interface"]
+    require("screenshots" not in listing, "Remove interface.screenshots from the public plugin manifest")
     require(listing == legacy["interface"], "Portable and compatibility listing metadata differ")
     for key in ("name", "version", "description", "author", "homepage", "repository", "license", "keywords"):
         require(manifest[key] == legacy[key], f"Compatibility metadata differs: {key}")
@@ -58,15 +61,14 @@ def build(check=False):
         header = content.split("---", 2)[1]
         require(f"name: {name}\n" in header and "description:" in header, f"Missing skill metadata: {name}")
         files[path.relative_to(PLUGIN).as_posix()] = path
-    for value in [listing["logo"], listing["composerIcon"], *listing.get("screenshots", [])]:
+    for value in (listing["logo"], listing["composerIcon"]):
         require(value.startswith("./assets/") and ".." not in Path(value).parts, "Asset must be inside ./assets/")
         path = PLUGIN / value
         require(path.is_file() and path.stat().st_size <= 5 * 1024 * 1024, f"Missing or oversized asset: {value}")
         # The current listing uses the existing square SVG for both icons.
-        if value in (listing["logo"], listing["composerIcon"]):
-            require(path.suffix == ".svg", "Update icon validation before changing image format")
-            dimensions = re.search(r'viewBox="0 0 (\d+) (\d+)"', path.read_text())
-            require(dimensions and dimensions[1] == dimensions[2] and int(dimensions[1]) >= 48, "Icon must have a square viewBox of at least 48px")
+        require(path.suffix == ".svg", "Update icon validation before changing image format")
+        dimensions = re.search(r'viewBox="0 0 (\d+) (\d+)"', path.read_text())
+        require(dimensions and dimensions[1] == dimensions[2] and int(dimensions[1]) >= 48, "Icon must have a square viewBox of at least 48px")
         files[path.relative_to(PLUGIN).as_posix()] = path
     for name, path in files.items():
         require(path.is_file() and not path.is_symlink(), f"Package input must be a regular file: {name}")
@@ -81,9 +83,21 @@ def build(check=False):
             entry = ZipInfo(name, date_time=(2026, 1, 1, 0, 0, 0))
             entry.compress_type = ZIP_DEFLATED
             entry.external_attr = 0o100644 << 16
-            archive.writestr(entry, path.read_bytes())
+            if name == "plugin.json":
+                public_manifest = {**manifest, "name": OPENAI_PLUGIN_NAME}
+                archive.writestr(entry, json.dumps(public_manifest, indent=2, ensure_ascii=False) + "\n")
+            elif name == "mcp.json":
+                # The directory submission has a separate tool set. Other installs
+                # continue using the default endpoint in the source manifest.
+                public_mcp = {**mcp, "mcpServers": {"papermark": {**server, "url": OPENAI_MCP_URL}}}
+                archive.writestr(entry, json.dumps(public_mcp, indent=2) + "\n")
+            else:
+                archive.writestr(entry, path.read_bytes())
     with ZipFile(output) as archive:
         require(archive.testzip() is None and set(archive.namelist()) == set(files), "ZIP integrity check failed")
+        require(json.loads(archive.read("plugin.json"))["name"] == OPENAI_PLUGIN_NAME, "ZIP must target the existing OpenAI plugin")
+        public_server = json.loads(archive.read("mcp.json"))["mcpServers"]["papermark"]
+        require(public_server["url"] == OPENAI_MCP_URL, "ZIP must use the OpenAI MCP endpoint")
     print(f"Built {output}")
 
 
