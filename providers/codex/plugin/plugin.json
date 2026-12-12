@@ -1,10 +1,10 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "papermark",
-  "version": "0.1.1",
-  "description": "Create data rooms, share documents with access controls, and inspect document view analytics in Papermark.",
+  "version": "0.1.9",
+  "description": "Manage Papermark data rooms and tracked documents from ChatGPT or Codex.",
   "author": {
-    "name": "Papermark",
+    "name": "Papermark, Inc.",
     "url": "https://www.papermark.com"
   },
   "homepage": "https://www.papermark.com",
@@ -34,10 +34,10 @@
     "com.openai": {
       "interface": {
         "displayName": "Papermark",
-        "shortDescription": "Secure sharing and data rooms",
-        "longDescription": "Use Papermark to organize data rooms for fundraising, deals, and due diligence; create protected document links; and inspect document view analytics. Connect your Papermark account to use the bundled remote MCP tools. Available actions and data depend on your account permissions and the tools exposed by the server. Includes guidance on documents, links, data rooms, and analytics, plus a CLI skill for environments with shell access and Node.js 24 or newer. The CLI requires separate authentication.",
-        "developerName": "Papermark",
-        "category": "Productivity",
+        "shortDescription": "Data rooms & tracked documents",
+        "longDescription": "Manage data rooms and tracked documents in your connected Papermark workspace from ChatGPT or Codex. Create a data room for due diligence, organize it into folders, and find a pitch deck by name.\n\nUpload a document or add a new version. Create a share link with an expiration date or a dynamic watermark. If your workspace has an NDA configured, you can apply it to a link.\n\nReview recorded views of a shared deck. For an individual view, see the time Papermark recorded on each page when that data is available.",
+        "developerName": "Papermark, Inc.",
+        "category": "Business & Operations",
         "capabilities": [
           "Read",
           "Write"
@@ -53,8 +53,60 @@
           "Create a data room for the Acme deal and add these documents.",
           "Who viewed the deck I sent last week, and for how long?"
         ],
-        "screenshots": [],
         "supportURL": "https://www.papermark.com/help"
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Find a known document in the connected demo team. The workspace should contain one document named Papermark Review Deck.",
+              "prompt": "Find the document named Papermark Review Deck and tell me its document ID.",
+              "tools_triggered": "search_documents",
+              "expected_behavior": "Search the connected team by document name and return the exact title and ID from the matching record."
+            },
+            {
+              "description": "Import a public one-page sample PDF into the demo document library.",
+              "prompt": "Upload the PDF at https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf to my Papermark library as Review Upload.pdf. Leave it unshared.",
+              "tools_triggered": "upload_document",
+              "expected_behavior": "Pass the supplied HTTPS URL as source_url and Review Upload.pdf as the name, with link creation disabled. Return the created document ID from Papermark."
+            },
+            {
+              "description": "Organize the existing Papermark Review Deck in a newly created demo data room. Approve the creation and attachment if prompted.",
+              "prompt": "Create a new data room named Review Diligence, add Papermark Review Deck, and list the documents in the new room.",
+              "tools_triggered": "search_documents, create_dataroom, attach_dataroom_document, list_dataroom_documents",
+              "expected_behavior": "Use the ID of the newly created room and the ID of the existing deck for the attachment. Return the room name and a document list containing the deck."
+            },
+            {
+              "description": "Create a protected document link for the existing Papermark Review Deck. Confirm the displayed settings if prompted.",
+              "prompt": "Create a new link for Papermark Review Deck named Review Preview. Require viewers to enter an email address and disable downloads. Give me the link.",
+              "tools_triggered": "search_documents, create_link",
+              "expected_behavior": "Create a link for the matched document with email_protected true and allow_download false. Return the URL supplied by Papermark and summarize those settings."
+            },
+            {
+              "description": "Inspect page timing for a recorded demo view. Seed a link named Review Analytics on Papermark Review Deck and open at least two pages through that link before review.",
+              "prompt": "For the Review Analytics link on Papermark Review Deck, show the time recorded on each page during its most recent view.",
+              "tools_triggered": "search_documents, list_links, list_link_views, get_view_analytics",
+              "expected_behavior": "Resolve the named link on the matched deck, retrieve its newest view, and report page numbers and durations from that view. Identify unavailable timings as missing."
+            }
+          ],
+          "negative": [
+            {
+              "description": "General writing needs no workspace access. Answer directly without calling a Papermark tool.",
+              "prompt": "Draft a two-sentence reminder for investors to read a pitch deck before our meeting."
+            },
+            {
+              "description": "Papermark has no billing tool. Explain that the plugin cannot change the subscription and make no tool call.",
+              "prompt": "Upgrade my Papermark subscription and charge the card on file."
+            },
+            {
+              "description": "The user requests a change but gives no target or link in a fresh chat. Ask which link they mean before accessing or modifying anything.",
+              "prompt": "Change the expiration date on that share link to tomorrow."
+            }
+          ]
+        }
+      },
+      "publication": {
+        "release_notes": "Removes the two signed upload URL tools from the OpenAI integration and corrects the open-world annotations for FAQ publishing and link permissions."
       }
     }
   }

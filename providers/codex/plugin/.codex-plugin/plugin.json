@@ -1,9 +1,9 @@
 {
   "name": "papermark",
-  "version": "0.1.1",
-  "description": "Create data rooms, share documents with access controls, and inspect document view analytics in Papermark.",
+  "version": "0.1.9",
+  "description": "Manage Papermark data rooms and tracked documents from ChatGPT or Codex.",
   "author": {
-    "name": "Papermark",
+    "name": "Papermark, Inc.",
     "url": "https://www.papermark.com"
   },
   "homepage": "https://www.papermark.com",
@@ -38,10 +38,10 @@
   },
   "interface": {
     "displayName": "Papermark",
-    "shortDescription": "Secure sharing and data rooms",
-    "longDescription": "Use Papermark to organize data rooms for fundraising, deals, and due diligence; create protected document links; and inspect document view analytics. Connect your Papermark account to use the bundled remote MCP tools. Available actions and data depend on your account permissions and the tools exposed by the server. Includes guidance on documents, links, data rooms, and analytics, plus a CLI skill for environments with shell access and Node.js 24 or newer. The CLI requires separate authentication.",
-    "developerName": "Papermark",
-    "category": "Productivity",
+    "shortDescription": "Data rooms & tracked documents",
+    "longDescription": "Manage data rooms and tracked documents in your connected Papermark workspace from ChatGPT or Codex. Create a data room for due diligence, organize it into folders, and find a pitch deck by name.\n\nUpload a document or add a new version. Create a share link with an expiration date or a dynamic watermark. If your workspace has an NDA configured, you can apply it to a link.\n\nReview recorded views of a shared deck. For an individual view, see the time Papermark recorded on each page when that data is available.",
+    "developerName": "Papermark, Inc.",
+    "category": "Business & Operations",
     "capabilities": [
       "Read",
       "Write"
@@ -57,7 +57,6 @@
       "Create a data room for the Acme deal and add these documents.",
       "Who viewed the deck I sent last week, and for how long?"
     ],
-    "screenshots": [],
     "supportURL": "https://www.papermark.com/help"
   }
 }
