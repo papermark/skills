@@ -1,6 +1,6 @@
 {
   "name": "papermark",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "description": "Manage Papermark data rooms and tracked documents from ChatGPT or Codex.",
   "author": {
     "name": "Papermark, Inc.",
