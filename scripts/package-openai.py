@@ -15,7 +15,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parent.parent
 PLUGIN = ROOT / "providers/codex/plugin"
-OPENAI_MCP_URL = "https://mcp.papermark.com/mcp/openai"
+OPENAI_MCP_URL = "https://mcp.papermark.com/mcp"
 OPENAI_PLUGIN_NAME = "app-6a0e23bc676c8191935743b0e0cd9b82"
 
 
@@ -49,7 +49,7 @@ def build(check=False):
     require(len(prompts) <= 3 and all(0 < len(p) <= 128 for p in prompts), "Invalid starter prompts")
     require(set(mcp["mcpServers"]) == {"papermark"}, "Expected one Papermark MCP server")
     server = mcp["mcpServers"]["papermark"]
-    require(server == {"type": "streamable-http", "url": "https://mcp.papermark.com/mcp"}, "Unexpected MCP transport or endpoint")
+    require(server == {"type": "streamable-http", "url": OPENAI_MCP_URL}, "Unexpected MCP transport or endpoint")
     require(server["url"] == legacy["mcpServers"]["papermark"]["url"], "Compatibility MCP URL differs")
 
     # Explicit inputs keep credentials, other providers, and local files out.
@@ -86,11 +86,6 @@ def build(check=False):
             if name == "plugin.json":
                 public_manifest = {**manifest, "name": OPENAI_PLUGIN_NAME}
                 archive.writestr(entry, json.dumps(public_manifest, indent=2, ensure_ascii=False) + "\n")
-            elif name == "mcp.json":
-                # The directory submission has a separate tool set. Other installs
-                # continue using the default endpoint in the source manifest.
-                public_mcp = {**mcp, "mcpServers": {"papermark": {**server, "url": OPENAI_MCP_URL}}}
-                archive.writestr(entry, json.dumps(public_mcp, indent=2) + "\n")
             else:
                 archive.writestr(entry, path.read_bytes())
     with ZipFile(output) as archive:
